@@ -1,1 +1,577 @@
-hhh
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N6 Exchange Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a working trading product, calm and exact, same family as the Group 6 deck
+   IDEA: the N6 Exchange web app from the slides, running on a simulated Stellar Testnet
+   PICTURE: the live order book, chart and order form are the picture
+   COLOUR and TYPE: navy #0B1F3A chrome, blue #1D5FD6 actions, sky #5FB4F5 accents, #F3F6FB ground; Be Vietnam Pro + Inter
+   LAYOUT: top bar with role switch, screen tabs per role, three-column exchange that stacks on narrow screens */
+:root{color-scheme:light;--navy:#0B1F3A;--ink:#0B1F3A;--blue:#1D5FD6;--sky:#5FB4F5;--bg:#F3F6FB;--bg2:#E4ECF7;--card:#FBFCFE;--line:#C6D4E8;--muted:#4A5A70;--soft:#DCE8FA;--buy:#0F7A55;--sell:#B4442B}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Be Vietnam Pro',Arial,sans-serif;margin:0;line-height:1.15}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.top{background:var(--navy);color:#F3F6FB;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px max(3vw,14px);position:sticky;top:0;z-index:20}
+.brand{font-family:'Be Vietnam Pro';font-weight:800;font-size:20px;display:flex;align-items:center;gap:10px}
+.logo{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#5FB4F5,#1D5FD6);display:grid;place-items:center;font-size:14px}
+.roles{display:flex;background:#123A73;border-radius:10px;padding:3px}
+.roles button{border:0;background:none;color:#BCD0EA;padding:7px 14px;border-radius:8px;min-height:36px;font-weight:600}
+.roles button.on{background:var(--blue);color:#fff}
+.wallet{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--sky);font-weight:600;font-variant-numeric:tabular-nums}
+.dot{width:9px;height:9px;border-radius:50%;background:#3DDC97}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;padding:10px max(3vw,14px) 0;border-bottom:2px solid var(--bg2);background:var(--card)}
+.tabs a{padding:10px 16px;border-radius:10px 10px 0 0;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs a.on{color:var(--blue);border-bottom-color:var(--blue)}
+.note{font-size:13px;color:var(--muted);padding:8px max(3vw,14px);background:var(--soft)}
+main{padding:20px max(3vw,14px) 40px;max-width:1480px;margin:0 auto}
+.screen{background:var(--card);border:2px solid var(--line);border-radius:18px;overflow:hidden}
+.chrome{background:var(--navy);color:#F3F6FB;padding:12px 20px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.chrome b{font-size:17px}.chrome span{color:var(--sky);font-weight:600}
+.panel{background:var(--bg);border:2px solid var(--bg2);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.pt{font-weight:600;font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.grid3{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr) minmax(0,340px);gap:16px;padding:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.btn{border:0;background:var(--blue);color:#fff;border-radius:12px;padding:12px 18px;font-weight:600;min-height:44px}
+.btn.ghost{background:var(--bg2);color:var(--ink)}.btn.red{background:var(--sell)}.btn.green{background:var(--buy)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg .btn{background:var(--bg2);color:var(--muted)}
+.seg .btn.on.b{background:var(--buy);color:#fff}.seg .btn.on.s{background:var(--sell);color:#fff}.seg .btn.on.n{background:var(--blue);color:#fff}
+label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:5px}
+input,select{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}
+.ob{font-variant-numeric:tabular-nums;font-size:14px}
+.obr{display:grid;grid-template-columns:1.2fr 1fr .5fr;gap:6px;padding:4px 8px;border-radius:6px;cursor:pointer;border:0;width:100%;text-align:left;background:none}
+.obr:hover{outline:2px solid var(--line)}
+.obr .r{text-align:right}
+.ask{color:var(--sell)}.bidc{color:var(--buy)}
+.mid{text-align:center;color:var(--blue);font-weight:600;padding:6px 0;border-block:1px dashed var(--line);margin:4px 0}
+.tag{font-size:11px;font-weight:600;border-radius:6px;padding:1px 6px;background:var(--soft);color:#123A73;justify-self:end}
+.tag.me{background:#FFE7A6;color:#5C4300}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;background:var(--navy);color:#F3F6FB;font-weight:600;padding:9px 10px;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--bg2);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr:nth-child(even) td{background:#F6F9FD}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:3px 10px;background:var(--soft);color:#123A73;white-space:nowrap}
+.pill.ok{background:#D6F2E6;color:#0B5C3F}.pill.wait{background:#FFF0C7;color:#6B4D00}.pill.bad{background:#F9DDD6;color:#8A2D17}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:16px}
+.kpi{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px}
+.kpi b{display:block;font-family:'Be Vietnam Pro';font-size:clamp(22px,3vw,30px);font-variant-numeric:tabular-nums}
+.bar{height:16px;background:var(--bg2);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.log{font-size:13px;max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.log div{background:var(--card);border-left:4px solid var(--sky);padding:6px 10px;border-radius:6px}
+.paths{display:flex;flex-direction:column;gap:8px}
+.path{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer;text-align:left}
+.path.best{border-color:var(--blue);background:var(--soft)}
+.chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:600}
+.chip{background:var(--navy);color:#fff;border-radius:16px;padding:2px 10px;font-size:13px}
+.empty{color:var(--muted);font-size:14px;padding:10px 0}
+.modal{position:fixed;inset:0;background:#0B1F3ACC;display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal.open{display:flex}
+.fr{background:#fff;border-radius:18px;width:min(420px,100%);overflow:hidden;box-shadow:0 20px 60px #0006}
+.fr .hd{background:linear-gradient(135deg,#2A2E6E,#5B3FD9);color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
+.fr .bd{padding:16px 18px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.fr .op{background:var(--bg);border-radius:10px;padding:10px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;overflow-wrap:anywhere}
+.toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:60;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:var(--navy);color:#fff;padding:12px 14px;border-radius:12px;box-shadow:0 8px 24px #0004;font-size:14px;border-left:5px solid var(--sky)}
+.toast.err{border-left-color:#FF8A70}.toast.ok{border-left-color:#3DDC97}
+.connect{max-width:620px;margin:6vh auto;text-align:center;display:flex;flex-direction:column;gap:18px;align-items:center}
+.connect h1{font-size:clamp(30px,5vw,46px)}
+.flow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-weight:600}
+.flow span{background:var(--card);border:2px solid var(--blue);border-radius:12px;padding:8px 14px}
+.flow span.d{background:var(--navy);color:#fff;border-color:var(--navy)}
+.qa{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:1100px){.grid3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid3>.c2{grid-column:1/-1;order:3}}
+@media(max-width:700px){.grid3,.grid2{grid-template-columns:minmax(0,1fr)}.wallet{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo">N6</div>N6 Exchange</div>
+  <div class="roles" id="roles" role="tablist" aria-label="Role">
+    <button data-r="trader" class="on">Trader</button><button data-r="mm">Market Maker</button><button data-r="issuer">Issuer</button>
+  </div>
+  <div class="wallet" id="wallet"><span class="dot"></span><span id="wtxt">Not connected</span></div>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div class="note">Demo mode · simulated Stellar Testnet with illustrative prices. Every “Sign” step imitates the Freighter wallet; no real funds or network are used.</div>
+<main id="main"></main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="frt">
+  <div class="fr">
+    <div class="hd"><b id="frt">Freighter · Confirm transaction</b><span class="small">TESTNET</span></div>
+    <div class="bd" id="frb"></div>
+    <div class="bd" style="flex-direction:row;padding-top:0"><button class="btn ghost" id="frno" style="flex:1">Reject</button><button class="btn" id="fryes" style="flex:1">Approve &amp; sign</button></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ASSETS=['XLM','USD','EUR','GBP','JPY','VND'];
+const ISSUER={USD:'GDUSD…7ISS',EUR:'GDEUR…3ISS',GBP:'GDGBP…9ISS',JPY:'GDJPY…5ISS',VND:'GDVND…2ISS',XLM:'native'};
+const ME='GB7Q…X4LM';
+let ref={XLM:0.1215,USD:1,EUR:1.0845,GBP:1.2690,JPY:0.00667,VND:0.0000393};
+const MK=[{b:'EUR',c:'USD',lp:.004},{b:'GBP',c:'USD',lp:.008},{b:'USD',c:'JPY',lp:.002},{b:'XLM',c:'USD',lp:.002},{b:'GBP',c:'XLM',lp:.002},{b:'EUR',c:'XLM',lp:.003},{b:'USD',c:'VND',lp:.004},{b:'EUR',c:'JPY',lp:.006},{b:'GBP',c:'JPY',lp:.03}];
+MK.forEach(m=>m.k=m.b+'/'+m.c);
+const mk=k=>MK.find(m=>m.k===k);
+const books={},hist={},tape=[];
+let oid=18340,tick=0;
+const bal={me:{XLM:500,USD:3200,EUR:1500,GBP:800,JPY:0,VND:0},mm:{XLM:100000,USD:38000,EUR:57170,GBP:20000,JPY:3000000,VND:0}};
+const trust={USD:'auth',EUR:'auth',GBP:'auth',JPY:'auth',VND:null};
+const others=[{acct:'GC3K…P2QA',who:'Trader B',asset:'EUR',limit:50000,st:'pending'},{acct:'GA9M…MM01',who:'Market Maker',asset:'GBP',limit:1000000,st:'auth'},{acct:'GA9M…MM01',who:'Market Maker',asset:'JPY',limit:50000000,st:'auth'},{acct:'GD2L…Y7TR',who:'Trader C',asset:'JPY',limit:2000000,st:'pending'}];
+const supply={USD:2500000,EUR:1800000,GBP:900000,JPY:400000000,VND:9000000000};
+const H={offers:[],trades:[],swaps:[]};
+const mm={run:false,pair:'EUR/USD',spread:.2,levels:5,size:500,dev:.05,log:[],fills:0,txs:0};
+let mm0;
+let role='trader',view='',connected=false,xPair='EUR/USD',side='buy',swapMode='send',chosenPath=0;
+
+const fair=m=>ref[m.b]/ref[m.c];
+const dp=a=>(a==='JPY'||a==='VND')?0:2;
+const fa=(n,a)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:dp(a),maximumFractionDigits:dp(a)});
+const fp=p=>p>=1000?p.toLocaleString('en-US',{maximumFractionDigits:2}):p>=1?p.toFixed(4):p>=.01?p.toFixed(5):p.toPrecision(4);
+const usd=n=>'$'+n.toLocaleString('en-US',{maximumFractionDigits:0});
+const hx=()=>[...crypto.getRandomValues(new Uint8Array(32))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const short=h=>h.slice(0,6)+'…'+h.slice(-4);
+const now=()=>new Date().toLocaleTimeString('en-GB');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function val(b){return Object.keys(b).reduce((s,a)=>s+b[a]*ref[a],0)}
+
+function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.textContent=msg;$('#toasts').append(t);setTimeout(()=>t.remove(),4200)}
+
+/* ---------- order books ---------- */
+function sortBook(bk){bk.bids.sort((x,y)=>y.price-x.price||x.id-y.id);bk.asks.sort((x,y)=>x.price-y.price||x.id-y.id)}
+function lpLadder(m){
+  const bk=books[m.k],f=fair(m),h=m.lp/2,st=m.lp/4;
+  bk.bids=bk.bids.filter(o=>o.owner!=='lp');bk.asks=bk.asks.filter(o=>o.owner!=='lp');
+  const base=(m.k==='GBP/JPY'?300:6000)/ref[m.b];
+  for(let i=0;i<6;i++){
+    const sz=base*(1+i*.45);
+    bk.asks.push({id:++oid,owner:'lp',price:f*(1+h+i*st),amount:sz});
+    bk.bids.push({id:++oid,owner:'lp',price:f*(1-h-i*st),amount:sz});
+  }
+  m.at=f;sortBook(bk);
+}
+function best(k){const bk=books[k];return{bid:bk.bids[0],ask:bk.asks[0]}}
+function midOf(k){const {bid,ask}=best(k);return bid&&ask?(bid.price+ask.price)/2:fair(mk(k))}
+
+function locked(a){
+  let s=0;
+  for(const m of MK)for(const o of books[m.k].asks)if(o.owner==='me'&&m.b===a)s+=o.amount;
+  for(const m of MK)for(const o of books[m.k].bids)if(o.owner==='me'&&m.c===a)s+=o.amount*o.price;
+  return s;
+}
+const myOffers=()=>MK.flatMap(m=>[...books[m.k].bids.map(o=>({...o,k:m.k,side:'buy'})),...books[m.k].asks.map(o=>({...o,k:m.k,side:'sell'}))]).filter(o=>o.owner==='me');
+const subentries=()=>Object.values(trust).filter(Boolean).length+myOffers().length;
+const minBal=()=>(2+subentries())*0.5;
+const avail=a=>Math.max(0,bal.me[a]-locked(a)-(a==='XLM'?minBal():0));
+const canHold=a=>a==='XLM'||trust[a]==='auth';
+
+/* a fill against a resting offer; side = side of the resting offer */
+function fill(k,o,oside,qty,taker){
+  const m=mk(k),cost=qty*o.price;
+  const party=(who,dBase,dCnt)=>{if(who==='me'||who==='mm'){bal[who][m.b]+=dBase;bal[who][m.c]+=dCnt}};
+  if(oside==='sell'){party(o.owner,-qty,cost);party(taker,qty,-cost)}else{party(o.owner,qty,-cost);party(taker,-qty,cost)}
+  o.amount-=qty;
+  const tr={t:now(),k,price:o.price,qty,side:oside==='sell'?'buy':'sell',maker:o.owner,taker,hash:hx()};
+  tape.unshift(tr);if(tape.length>60)tape.pop();
+  if(o.owner==='me'||taker==='me')H.trades.unshift(tr);
+  if(o.owner==='me')toast(`Your offer #${o.id} filled ${fa(qty,m.b)} ${m.b} @ ${fp(o.price)}`,'ok');
+  if(o.owner==='mm')mm.fills++;
+  const bk=books[k];
+  if(o.amount<=1e-9){bk.bids=bk.bids.filter(x=>x!==o);bk.asks=bk.asks.filter(x=>x!==o);
+    if(o.owner==='me'){const h=H.offers.find(x=>x.id===o.id);if(h)h.status='Filled'}}
+}
+
+/* simulate or execute conversion of amt `from` into `to` through one market */
+function hop(from,to,amt,exec,taker){
+  const m=MK.find(x=>(x.b===from&&x.c===to)||(x.b===to&&x.c===from));if(!m)return null;
+  const bk=books[m.k];let rem=amt,out=0;
+  if(m.b===from){ // sell base into bids
+    for(const o of [...bk.bids]){if(rem<=1e-12)break;if(o.owner==='me')continue;const q=Math.min(o.amount,rem);out+=q*o.price;rem-=q;if(exec)fill(m.k,o,'buy',q,taker)}
+  }else{ // buy base from asks paying counter
+    for(const o of [...bk.asks]){if(rem<=1e-12)break;if(o.owner==='me')continue;const cost=o.amount*o.price,q=cost<=rem?o.amount:rem/o.price;out+=q;rem-=q*o.price;if(exec)fill(m.k,o,'sell',q,taker)}
+  }
+  return rem>1e-9?null:out;
+}
+const nb=a=>[...new Set(MK.flatMap(m=>m.b===a?[m.c]:m.c===a?[m.b]:[]))];
+function allPaths(from,to){
+  const res=[];const dfs=(a,p)=>{if(p.length>5)return;if(a===to){res.push(p);return}for(const n of nb(a))if(!p.includes(n))dfs(n,[...p,n])};
+  dfs(from,[from]);return res;
+}
+function runPath(p,amt,exec,taker){let x=amt;for(let i=0;i<p.length-1;i++){x=hop(p[i],p[i+1],x,exec,taker);if(x==null)return null}return x}
+function quotePaths(from,to,amt){
+  return allPaths(from,to).map(p=>({p,out:runPath(p,amt,false)})).filter(r=>r.out!=null&&r.out>0).sort((a,b)=>b.out-a.out).slice(0,4);
+}
+function sendFor(p,want){ // strict receive: smallest send so out>=want
+  let lo=0,hi=want*ref[p[p.length-1]]/ref[p[0]]*1.1||1;
+  for(let i=0;i<30&&(runPath(p,hi,false)??0)<want;i++)hi*=2;
+  if((runPath(p,hi,false)??0)<want)return null;
+  for(let i=0;i<50;i++){const mid=(lo+hi)/2;(runPath(p,mid,false)??0)>=want?hi=mid:lo=mid}
+  return hi;
+}
+
+/* ---------- market maker bot ---------- */
+function mmClear(){const bk=books[mm.pair];if(!bk)return 0;const n=bk.bids.filter(o=>o.owner==='mm').length+bk.asks.filter(o=>o.owner==='mm').length;bk.bids=bk.bids.filter(o=>o.owner!=='mm');bk.asks=bk.asks.filter(o=>o.owner!=='mm');return n}
+function mmShare(){const m=mk(mm.pair),bv=bal.mm[m.b]*ref[m.b],cv=bal.mm[m.c]*ref[m.c];return bv+cv?bv/(bv+cv):.5}
+function mmQuote(reason){
+  const m=mk(mm.pair),bk=books[m.k];const cancelled=mmClear();
+  const s=mm.spread/100,skew=(mmShare()-.5)*s,mid=fair(m)*(1-skew);
+  let baseLeft=bal.mm[m.b],cntLeft=bal.mm[m.c],placed=0;
+  for(let i=0;i<mm.levels;i++){
+    const ask=mid*(1+s/2+i*s/4),bid=mid*(1-s/2-i*s/4),q=mm.size;
+    if(baseLeft>=q){bk.asks.push({id:++oid,owner:'mm',price:ask,amount:q});baseLeft-=q;placed++}
+    if(cntLeft>=q*bid){bk.bids.push({id:++oid,owner:'mm',price:bid,amount:q});cntLeft-=q*bid;placed++}
+  }
+  sortBook(bk);mm.txs++;mm.mid=mid;
+  mm.log.unshift({t:now(),msg:`${reason}: cancelled ${cancelled}, placed ${placed} offers in 1 transaction (${cancelled+placed} operations) · mid ${fp(mid)}`});
+  if(mm.log.length>40)mm.log.pop();
+}
+
+/* ---------- simulation tick ---------- */
+function gauss(){return (Math.random()+Math.random()+Math.random()-1.5)/1.5}
+function step(){
+  tick++;
+  for(const a of ASSETS)if(a!=='USD')ref[a]*=1+gauss()*.0007;
+  for(const m of MK){if(Math.abs(fair(m)/m.at-1)>m.lp/3||tick%5===0)lpLadder(m)}
+  if(mm.run){const dev=Math.abs(mm.mid/fair(mk(mm.pair))-1)*100;const bk=books[mm.pair];const has=bk.bids.some(o=>o.owner==='mm')||bk.asks.some(o=>o.owner==='mm');
+    if(!has||dev>mm.dev)mmQuote(has?`Price moved ${dev.toFixed(3)}%`:'Ladder empty')}
+  for(let j=0;j<2;j++){if(Math.random()<.55){
+    const m=j===0&&Math.random()<.6?mk(mm.run?mm.pair:xPair):MK[Math.floor(Math.random()*MK.length)];
+    const bk=books[m.k],buy=Math.random()<.5,o=buy?bk.asks[0]:bk.bids[0];
+    if(o){const q=Math.min(o.amount,o.amount*(.15+Math.random()*.5));fill(m.k,o,buy?'sell':'buy',q,'ext')}
+  }}
+  for(const m of MK){hist[m.k].push(midOf(m.k));if(hist[m.k].length>120)hist[m.k].shift()}
+  update();
+}
+
+/* ---------- Freighter imitation ---------- */
+function sign(title,ops){
+  return new Promise(res=>{
+    const fee=(ops.length*100/1e7).toFixed(5);
+    $('#frb').innerHTML=`<div><b>${esc(title)}</b></div><div class="muted">Source account <b>${ME}</b></div>${ops.map(o=>`<div class="op">${esc(o)}</div>`).join('')}<div class="row small muted"><span>Operations: ${ops.length}</span><span style="text-align:right">Fee: ${fee} XLM</span></div>`;
+    $('#modal').classList.add('open');$('#fryes').focus();
+    const done=v=>{$('#modal').classList.remove('open');$('#fryes').onclick=$('#frno').onclick=null;document.onkeydown=null;res(v)};
+    $('#fryes').onclick=()=>done(true);$('#frno').onclick=()=>done(false);
+    document.onkeydown=e=>{if(e.key==='Escape')done(false)};
+  });
+}
+
+/* ---------- navigation ---------- */
+const TABS={trader:[['overview','Account overview'],['exchange','Exchange'],['swap','Quick Swap'],['portfolio','Portfolio'],['history','History']],
+            mm:[['mm','MM dashboard'],['exchange','Exchange'],['history','History']],
+            issuer:[['issuer','Issue assets'],['approve','Approve trustlines']]};
+function go(v){
+  if(!connected){view='connect';renderTabs();buildConnect();return}
+  const all=Object.values(TABS).flat().map(t=>t[0]);
+  if(!all.includes(v))v=TABS[role][0][0];
+  for(const r in TABS)if(TABS[r].some(t=>t[0]===v)&&!TABS[role].some(t=>t[0]===v))setRole(r,false);
+  view=v;renderTabs();
+  ({overview:buildOverview,exchange:buildExchange,swap:buildSwap,portfolio:buildPortfolio,history:buildHistory,mm:buildMM,issuer:buildIssuer,approve:buildApprove})[v]();
+  update();
+}
+function setRole(r,nav=true){role=r;document.querySelectorAll('#roles button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));if(nav)location.hash=TABS[r][0][0]}
+function renderTabs(){$('#tabs').innerHTML=connected?TABS[role].map(([v,l])=>`<a href="#${v}" class="${v===view?'on':''}">${l}</a>`).join(''):''}
+
+function buildConnect(){
+  $('#main').innerHTML=`<div class="connect"><h1>Swap any currency, in seconds</h1><p class="muted">Connect your Freighter wallet to trade on the simulated N6 Exchange. You keep your keys: every transaction is signed in the wallet.</p>
+  <div class="flow"><span class="d">Connect Freighter wallet</span>→<span style="background:var(--soft)">Account overview</span>→<span>Role-based navigation</span></div>
+  <button class="btn" id="conn" style="padding:14px 28px">Connect Freighter wallet</button></div>`;
+  $('#conn').onclick=()=>{connected=true;$('#wtxt').textContent=ME+' · Testnet';toast('Freighter connected · '+ME,'ok');go(location.hash.slice(1)||'overview')};
+}
+
+/* ---------- Overview ---------- */
+function buildOverview(){
+  $('#main').innerHTML=`<h2 style="font-size:30px;margin-bottom:14px">Account overview</h2><div class="kpis" id="ovk"></div>
+  <div class="grid2"><div class="screen"><div class="chrome"><b>Balances</b><span>${ME}</span></div><div style="padding:14px" class="scroll" id="ovb"></div></div>
+  <div class="screen"><div class="chrome"><b>Recent activity</b><span>Live</span></div><div style="padding:14px" id="ova"></div>
+  <div class="qa" style="padding:0 14px 14px"><a class="btn" href="#exchange" style="text-decoration:none">Open Exchange</a><a class="btn ghost" href="#swap" style="text-decoration:none">Quick Swap</a><a class="btn ghost" href="#portfolio" style="text-decoration:none">Manage trustlines</a></div></div></div>`;
+}
+function updOverview(){
+  const total=val(bal.me);
+  $('#ovk').innerHTML=[['Portfolio value',usd(total)],['Assets held',ASSETS.filter(a=>bal.me[a]>0).length],['Open offers',myOffers().length],['Minimum XLM reserve',minBal().toFixed(1)+' XLM']].map(([l,v])=>`<div class="kpi"><span class="muted small">${l}</span><b>${v}</b></div>`).join('');
+  $('#ovb').innerHTML=balTable(false);
+  const act=[...H.swaps.map(s=>({t:s.t,txt:`Swapped ${fa(s.send,s.from)} ${s.from} → ${fa(s.got,s.to)} ${s.to}`})),...H.trades.slice(0,8).map(t=>({t:t.t,txt:`Trade ${t.k}: ${t.side==='buy'?'bought':'sold'} ${fa(t.qty,mk(t.k).b)} @ ${fp(t.price)}`})),...H.offers.slice(0,5).map(o=>({t:o.t,txt:`Offer #${o.id} ${o.side} ${o.k} – ${o.status}`}))].slice(0,8);
+  $('#ova').innerHTML=act.length?act.map(a=>`<div style="padding:6px 0;border-bottom:1px solid var(--bg2)"><span class="muted small">${a.t}</span> · ${esc(a.txt)}</div>`).join(''):'<p class="empty">No activity yet. Place an offer or try a swap.</p>';
+}
+function balTable(withTrust){
+  return `<table><tr><th>Asset</th><th>Issuer</th><th class="n">Balance</th><th class="n">In offers</th><th class="n">Available</th><th class="n">≈ USD</th>${withTrust?'<th>Trustline</th><th></th>':''}</tr>`+
+  ASSETS.map(a=>{const st=a==='XLM'?'native':trust[a];
+    const pill=st==='native'?'<span class="pill">Native</span>':st==='auth'?'<span class="pill ok">Authorized</span>':st==='pending'?'<span class="pill wait">Pending approval</span>':st==='revoked'?'<span class="pill bad">Revoked</span>':'<span class="pill">No trustline</span>';
+    const act=withTrust&&(st==null||st==='revoked'&&false)?`<button class="btn ghost" data-trust="${a}" style="padding:6px 12px;min-height:36px">Open trustline</button>`:'';
+    return `<tr><td><b>${a}</b></td><td class="muted">${ISSUER[a]}</td><td class="n">${fa(bal.me[a],a)}</td><td class="n">${fa(locked(a),a)}</td><td class="n">${fa(avail(a),a)}</td><td class="n">${usd(bal.me[a]*ref[a])}</td>${withTrust?`<td>${pill}</td><td>${act}</td>`:''}</tr>`}).join('')+'</table>';
+}
+
+/* ---------- Exchange ---------- */
+function buildExchange(){
+  $('#main').innerHTML=`<div class="screen"><div class="chrome"><div class="row" style="gap:12px;flex:none"><b style="white-space:nowrap">N6 Exchange ·</b>
+    <select id="pair" aria-label="Market" style="width:auto;min-height:38px;padding:6px 10px;background:#123A73;color:#fff;border-color:#2A5BA8">${MK.map(m=>`<option ${m.k===xPair?'selected':''}>${m.k}</option>`).join('')}</select></div><span>${ME} · Testnet</span></div>
+  <div class="grid3">
+    <div class="panel"><div class="pt">Order book <span class="muted small" id="sprd"></span></div>
+      <div class="obr muted small" style="cursor:default"><span>Price</span><span class="r">Amount</span><span></span></div>
+      <div class="ob" id="ob"></div><p class="small muted" style="margin:0">Click a level to copy its price into the form.</p></div>
+    <div class="col c2" style="display:flex;flex-direction:column;gap:16px">
+      <div class="panel"><div class="pt">Price &amp; depth chart <span class="muted small" id="last"></span></div><div class="fig"><svg id="chart" aria-label="Mid price over the last minutes"></svg></div></div>
+      <div class="panel"><div class="pt">My open offers</div><div id="mine"></div></div>
+      <div class="panel"><div class="pt">Market trades</div><div class="scroll" id="tape"></div></div>
+    </div>
+    <form class="panel" id="of" autocomplete="off">
+      <div class="seg"><button type="button" class="btn b ${side==='buy'?'on':''}" data-side="buy">Buy</button><button type="button" class="btn s ${side==='sell'?'on':''}" data-side="sell">Sell</button></div>
+      <label><span>Price (<span class="cq"></span>)</span><input id="price" inputmode="decimal" required></label>
+      <label><span>Amount (<span class="bq"></span>)</span><input id="amt" inputmode="decimal" required value="500"></label>
+      <div class="row small"><span class="muted">Total</span><b id="tot" style="text-align:right"></b></div>
+      <div class="small muted" id="av"></div>
+      <div class="row" style="gap:6px">${[25,50,100].map(p=>`<button type="button" class="btn ghost" data-pct="${p}" style="padding:6px;min-height:36px">${p}%</button>`).join('')}</div>
+      <button class="btn" id="place">Sign &amp; place offer</button>
+      <p class="small muted" style="margin:0">An offer that crosses the book fills at once; the rest rests on SDEX with an offerId. Each open offer adds 0.5 XLM to your reserve.</p>
+    </form>
+  </div></div>`;
+  const m=mk(xPair);document.querySelectorAll('.cq').forEach(e=>e.textContent=m.c);document.querySelectorAll('.bq').forEach(e=>e.textContent=m.b);
+  const {bid,ask}=best(xPair);$('#price').value=fp(side==='buy'?(bid?bid.price:fair(m)):(ask?ask.price:fair(m))).replace(/,/g,'');
+  if(m.b==='USD'||m.b==='GBP'||m.b==='EUR')$('#amt').value=500;else $('#amt').value=m.b==='XLM'?2000:500;
+  $('#pair').onchange=e=>{xPair=e.target.value;buildExchange();update()};
+  document.querySelectorAll('[data-side]').forEach(b=>b.onclick=()=>{side=b.dataset.side;buildExchange();update()});
+  document.querySelectorAll('[data-pct]').forEach(b=>b.onclick=()=>{const p=+$('#price').value||fair(m),pc=b.dataset.pct/100;$('#amt').value=(side==='buy'?avail(m.c)/p*pc:avail(m.b)*pc).toFixed(dp(m.b));updForm()});
+  $('#price').oninput=$('#amt').oninput=updForm;
+  $('#ob').onclick=e=>{const r=e.target.closest('[data-p]');if(!r)return;$('#price').value=r.dataset.p;side=r.dataset.s;document.querySelectorAll('[data-side]').forEach(b=>b.classList.toggle('on',b.dataset.side===side));updForm()};
+  $('#mine').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)cancelOffer(+b.dataset.cancel)};
+  $('#of').onsubmit=e=>{e.preventDefault();placeOffer()};
+  const s=$('#chart');const ro=new ResizeObserver(drawChart);ro.observe(s);
+}
+function updForm(){
+  if(!$('#tot'))return;const m=mk(xPair),p=+$('#price').value,a=+$('#amt').value;
+  $('#tot').textContent=p&&a?`${fa(p*a,m.c)} ${m.c}`:'—';
+  $('#av').innerHTML=`Available: <b>${fa(avail(m.c),m.c)} ${m.c}</b> · <b>${fa(avail(m.b),m.b)} ${m.b}</b>`+(!canHold(m.b)||!canHold(m.c)?`<br><span class="ask">Trustline to ${!canHold(m.b)?m.b:m.c} is not authorized – open it in Portfolio.</span>`:'');
+  const pl=$('#place');pl.classList.toggle('green',side==='buy');pl.classList.toggle('red',side==='sell');pl.textContent=`Sign & place ${side} offer`;
+}
+async function placeOffer(){
+  const m=mk(xPair),p=+$('#price').value,a=+$('#amt').value;
+  if(!(p>0&&a>0))return toast('Enter a price and an amount above zero','err');
+  if(!canHold(m.b)||!canHold(m.c))return toast('op_not_authorized: open and get approval for the trustline first','err');
+  if(side==='buy'&&p*a>avail(m.c)+1e-9)return toast(`op_underfunded: you have ${fa(avail(m.c),m.c)} ${m.c} available`,'err');
+  if(side==='sell'&&a>avail(m.b)+1e-9)return toast(`op_underfunded: you have ${fa(avail(m.b),m.b)} ${m.b} available`,'err');
+  if(bal.me.XLM<minBal()+.5)return toast('op_low_reserve: not enough XLM for another offer','err');
+  const op=side==='buy'?`ManageBuyOffer{ selling: ${m.c}, buying: ${m.b}, buyAmount: ${a}, price: ${fp(p)}, offerId: 0 }`:`ManageSellOffer{ selling: ${m.b}, buying: ${m.c}, amount: ${a}, price: ${fp(p)}, offerId: 0 }`;
+  if(!await sign(`Place ${side} offer on ${m.k}`,[op]))return toast('Transaction rejected in wallet','err');
+  const bk=books[m.k];let rem=a,filled=0;
+  if(side==='buy'){for(const o of [...bk.asks]){if(rem<=1e-9||o.price>p)break;if(o.owner==='me')continue;const q=Math.min(o.amount,rem);fill(m.k,o,'sell',q,'me');rem-=q;filled+=q}}
+  else{for(const o of [...bk.bids]){if(rem<=1e-9||o.price<p)break;if(o.owner==='me')continue;const q=Math.min(o.amount,rem);fill(m.k,o,'buy',q,'me');rem-=q;filled+=q}}
+  const id=++oid;
+  if(rem>1e-9){(side==='buy'?bk.bids:bk.asks).push({id,owner:'me',price:p,amount:rem});sortBook(bk)}
+  H.offers.unshift({id,t:now(),k:m.k,side,price:p,amount:a,status:rem>1e-9?(filled?'Partly filled, resting':'Resting on book'):'Filled',hash:hx()});
+  toast(filled?`Matched ${fa(filled,m.b)} ${m.b} at once${rem>1e-9?`, ${fa(rem,m.b)} resting as #${id}`:''}`:`Offer #${id} rests on the book`,'ok');
+  update();
+}
+async function cancelOffer(id){
+  const o=myOffers().find(x=>x.id===id);if(!o)return;const m=mk(o.k);
+  const op=`${o.side==='buy'?'ManageBuyOffer':'ManageSellOffer'}{ offerId: ${id}, amount: 0 }`;
+  if(!await sign(`Cancel offer #${id}`,[op]))return toast('Cancel rejected in wallet','err');
+  const bk=books[o.k];bk.bids=bk.bids.filter(x=>x.id!==id);bk.asks=bk.asks.filter(x=>x.id!==id);
+  const h=H.offers.find(x=>x.id===id);if(h)h.status='Cancelled';toast(`Offer #${id} cancelled`,'ok');update();
+}
+function updExchange(){
+  const m=mk(xPair),bk=books[xPair],asks=bk.asks.slice(0,6).reverse(),bids=bk.bids.slice(0,6);
+  const mx=Math.max(...asks.concat(bids).map(o=>o.amount),1);
+  const row=(o,s)=>`<button type="button" class="obr" data-p="${fp(o.price).replace(/,/g,'')}" data-s="${s==='sell'?'buy':'sell'}" style="background:linear-gradient(90deg,transparent ${100-o.amount/mx*100}%,${s==='sell'?'#F9DDD6':'#D6F2E6'} 0)"><span class="${s==='sell'?'ask':'bidc'}">${s==='sell'?'Sell':'Buy'} ${fp(o.price)}</span><span class="r">${fa(o.amount,m.b)}</span>${o.owner==='me'?'<span class="tag me">you</span>':o.owner==='mm'?'<span class="tag">MM</span>':'<span></span>'}</button>`;
+  const md=midOf(xPair),{bid,ask}=best(xPair);
+  $('#ob').innerHTML=asks.map(o=>row(o,'sell')).join('')+`<div class="mid">${fp(md)} · mid price</div>`+bids.map(o=>row(o,'buy')).join('');
+  $('#sprd').textContent=bid&&ask?`spread ${((ask.price/bid.price-1)*100).toFixed(2)}%`:'';
+  const h=hist[xPair],ch=(h[h.length-1]/h[0]-1)*100;
+  $('#last').innerHTML=`<span class="${ch>=0?'bidc':'ask'}">${ch>=0?'▲ +':'▼ '}${ch.toFixed(2)}%</span> over ${h.length} ticks`;
+  const mine=myOffers().filter(o=>o.k===xPair);
+  $('#mine').innerHTML=mine.length?mine.map(o=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--bg2);padding:4px 0"><span>#${o.id} · <b class="${o.side==='buy'?'bidc':'ask'}">${o.side==='buy'?'Buy':'Sell'}</b> ${fa(o.amount,m.b)} ${m.b} @ ${fp(o.price)}</span><button class="btn ghost" data-cancel="${o.id}" style="flex:none;padding:4px 14px;min-height:34px">Cancel</button></div>`).join(''):'<p class="empty" style="margin:0">No open offers on this market.</p>';
+  const tp=tape.filter(t=>t.k===xPair).slice(0,6);
+  $('#tape').innerHTML=tp.length?`<table><tr><th>Time</th><th>Side</th><th class="n">Price</th><th class="n">Amount</th><th>Maker</th></tr>${tp.map(t=>`<tr><td>${t.t}</td><td class="${t.side==='buy'?'bidc':'ask'}">${t.side==='buy'?'Buy':'Sell'}</td><td class="n">${fp(t.price)}</td><td class="n">${fa(t.qty,m.b)}</td><td>${t.maker==='me'?'you':t.maker==='mm'?'MM bot':'LP'}</td></tr>`).join('')}</table>`:'<p class="empty" style="margin:0">Waiting for trades…</p>';
+  updForm();drawChart();
+}
+function drawChart(){
+  const s=$('#chart');if(!s)return;const W=s.clientWidth,H2=s.clientHeight;if(!W||!H2)return;
+  const h=hist[xPair],mn=Math.min(...h),mxv=Math.max(...h),pad=(mxv-mn)*.15||mxv*.0005;
+  const lo=mn-pad,hi=mxv+pad,L=W<520?8:64,R=8,T=10,B=22;
+  const x=i=>L+(W-L-R)*i/(h.length-1),y=v=>T+(H2-T-B)*(1-(v-lo)/(hi-lo));
+  const d=h.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ');
+  const ticks=W<520?'':[0,.5,1].map(f=>{const v=lo+(hi-lo)*f;return `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#C6D4E8" stroke-dasharray="3 4"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#4A5A70" font-family="Inter">${fp(v)}</text>`}).join('');
+  s.innerHTML=`<defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D5FD6" stop-opacity=".25"/><stop offset="1" stop-color="#1D5FD6" stop-opacity="0"/></linearGradient></defs>${ticks}<path d="${d} L${x(h.length-1)} ${H2-B} L${L} ${H2-B} Z" fill="url(#gf)"/><path d="${d}" fill="none" stroke="#1D5FD6" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(h.length-1)}" cy="${y(h[h.length-1])}" r="4" fill="#1D5FD6"/><text x="${W-R}" y="${H2-6}" text-anchor="end" font-size="11" fill="#4A5A70" font-family="Inter">now</text>`;
+}
+
+/* ---------- Quick Swap ---------- */
+let sw={from:'GBP',to:'JPY',amt:100,slip:1};
+function buildSwap(){
+  const opt=sel=>ASSETS.map(a=>`<option ${a===sel?'selected':''}>${a}</option>`).join('');
+  $('#main').innerHTML=`<div class="grid2"><div class="screen"><div class="chrome"><b>Quick Swap</b><span>Trader</span></div>
+  <form id="sf" style="padding:18px;display:flex;flex-direction:column;gap:12px" autocomplete="off">
+    <div class="seg"><button type="button" class="btn n ${swapMode==='send'?'on':''}" data-m="send">Strict send</button><button type="button" class="btn n ${swapMode==='receive'?'on':''}" data-m="receive">Strict receive</button></div>
+    <label><span id="l1">${swapMode==='send'?'You send':'You send (estimated)'}</span><div class="row"><input id="sa" inputmode="decimal" ${swapMode==='receive'?'readonly':''} value="${swapMode==='send'?sw.amt:''}"><select id="sfrom" style="flex:0 0 110px">${opt(sw.from)}</select></div></label>
+    <button type="button" class="btn ghost" id="flip" style="align-self:center;min-height:36px;padding:4px 16px" aria-label="Swap direction">⇅</button>
+    <label><span>${swapMode==='send'?'You receive (estimated)':'You receive (exact)'}</span><div class="row"><input id="ra" inputmode="decimal" ${swapMode==='send'?'readonly':''} value="${swapMode==='receive'?sw.amt:''}"><select id="sto" style="flex:0 0 110px">${opt(sw.to)}</select></div></label>
+    <label>Max slippage<div class="row">${[0.1,0.5,1,2].map(v=>`<button type="button" class="btn ghost ${sw.slip===v?'on':''}" data-sl="${v}" style="min-height:38px;padding:4px;${sw.slip===v?'background:var(--blue);color:#fff':''}">${v}%</button>`).join('')}</div></label>
+    <div class="row small"><span class="muted" id="limL"></span><b id="lim" style="text-align:right"></b></div>
+    <div class="small muted" id="sav"></div>
+    <button class="btn" id="go">Sign &amp; swap</button>
+  </form></div>
+  <div class="screen"><div class="chrome"><b>Paths found</b><span>GET /paths/strict-${swapMode}</span></div><div style="padding:18px;display:flex;flex-direction:column;gap:12px"><div class="paths" id="paths"></div>
+  <p class="small muted" style="margin:0">Stellar walks the order books hop by hop in one transaction. If the result breaks your limit, the whole payment reverts and nothing moves.</p></div></div></div>`;
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{swapMode=b.dataset.m;sw.amt=swapMode==='send'?100:20000;chosenPath=0;buildSwap();update()});
+  document.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{sw.slip=+b.dataset.sl;buildSwap();update()});
+  $('#sfrom').onchange=e=>{sw.from=e.target.value;chosenPath=0;update()};$('#sto').onchange=e=>{sw.to=e.target.value;chosenPath=0;update()};
+  $('#flip').onclick=()=>{[sw.from,sw.to]=[sw.to,sw.from];chosenPath=0;buildSwap();update()};
+  (swapMode==='send'?$('#sa'):$('#ra')).oninput=e=>{sw.amt=+e.target.value;updSwap()};
+  $('#paths').onclick=e=>{const p=e.target.closest('[data-i]');if(p){chosenPath=+p.dataset.i;updSwap()}};
+  $('#sf').onsubmit=e=>{e.preventDefault();doSwap()};
+}
+let lastQuotes=[];
+function swapQuotes(){
+  if(sw.from===sw.to||!(sw.amt>0))return[];
+  if(swapMode==='send')return quotePaths(sw.from,sw.to,sw.amt);
+  return allPaths(sw.from,sw.to).map(p=>({p,send:sendFor(p,sw.amt)})).filter(r=>r.send).sort((a,b)=>a.send-b.send).slice(0,4).map(r=>({...r,out:sw.amt}));
+}
+function updSwap(){
+  const q=lastQuotes=swapQuotes();if(chosenPath>=q.length)chosenPath=0;const c=q[chosenPath];
+  if(swapMode==='send')$('#ra').value=c?fa(c.out,sw.to):'';else $('#sa').value=c?fa(c.send,sw.from):'';
+  $('#limL').textContent=swapMode==='send'?'destMin (minimum you accept)':'sendMax (most you pay)';
+  $('#lim').textContent=c?(swapMode==='send'?`${fa(c.out*(1-sw.slip/100),sw.to)} ${sw.to}`:`${fa(c.send*(1+sw.slip/100),sw.from)} ${sw.from}`):'—';
+  $('#sav').innerHTML=`Available: <b>${fa(avail(sw.from),sw.from)} ${sw.from}</b>`+(!canHold(sw.to)?`<br><span class="ask">You need an authorized ${sw.to} trustline to receive it.</span>`:'');
+  const unit=c?(swapMode==='send'?c.out/sw.amt:sw.amt/c.send):0;
+  $('#paths').innerHTML=sw.from===sw.to?'<p class="empty">Pick two different assets.</p>':q.length?q.map((r,i)=>`<button type="button" class="path ${i===chosenPath?'best':''}" data-i="${i}"><span class="chips">${r.p.map(a=>`<span class="chip">${a}</span>`).join('→')}</span><span>${swapMode==='send'?`≈ <b>${fa(r.out,sw.to)} ${sw.to}</b>`:`pay ≈ <b>${fa(r.send,sw.from)} ${sw.from}</b>`}${i===0?' <span class="pill ok">Best</span>':''}</span></button>`).join('')+`<div class="small muted">Rate on selected path: 1 ${sw.from} ≈ ${fp(unit)} ${sw.to} · ${c.p.length-2} intermediate asset(s)</div>`:'<p class="empty">No path with enough liquidity for this amount.</p>';
+}
+async function doSwap(){
+  const c=lastQuotes[chosenPath];if(!c)return toast('No path available','err');
+  if(!canHold(sw.from)||!canHold(sw.to))return toast('op_no_trust / not authorized: check your trustlines in Portfolio','err');
+  const sendAmt=swapMode==='send'?sw.amt:c.send,maxSend=swapMode==='send'?sw.amt:c.send*(1+sw.slip/100);
+  if(maxSend>avail(sw.from)+1e-9)return toast(`op_underfunded: you have ${fa(avail(sw.from),sw.from)} ${sw.from} available`,'err');
+  const path=c.p.slice(1,-1).join(', ')||'(direct)';
+  const op=swapMode==='send'?`PathPaymentStrictSend{ sendAsset: ${sw.from}, sendAmount: ${sw.amt}, destination: ${ME}, destAsset: ${sw.to}, destMin: ${fa(c.out*(1-sw.slip/100),sw.to)}, path: [${path}] }`
+    :`PathPaymentStrictReceive{ sendAsset: ${sw.from}, sendMax: ${fa(maxSend,sw.from)}, destination: ${ME}, destAsset: ${sw.to}, destAmount: ${sw.amt}, path: [${path}] }`;
+  if(!await sign(`Swap ${sw.from} → ${sw.to}`,[op]))return toast('Swap rejected in wallet','err');
+  // the market may have moved while the wallet was open: re-check atomically
+  let send=sendAmt,got;
+  if(swapMode==='send'){got=runPath(c.p,sw.amt,false);if(got==null||got<c.out*(1-sw.slip/100)){H.swaps.unshift({t:now(),from:sw.from,to:sw.to,send:0,got:0,path:c.p,status:'Failed – under destMin',hash:hx()});update();return toast('tx_failed: PATH_PAYMENT_STRICT_SEND_UNDER_DESTMIN – reverted, no funds moved','err')}}
+  else{send=sendFor(c.p,sw.amt);if(send==null||send>maxSend){H.swaps.unshift({t:now(),from:sw.from,to:sw.to,send:0,got:0,path:c.p,status:'Failed – over sendMax',hash:hx()});update();return toast('tx_failed: PATH_PAYMENT_STRICT_RECEIVE_OVER_SENDMAX – reverted, no funds moved','err')}}
+  got=runPath(c.p,send,true,'me');
+  H.swaps.unshift({t:now(),from:sw.from,to:sw.to,send,got,path:c.p,status:'Success',hash:hx()});
+  toast(`Swapped ${fa(send,sw.from)} ${sw.from} → ${fa(got,sw.to)} ${sw.to} via ${c.p.join('→')}`,'ok');update();
+}
+
+/* ---------- Portfolio ---------- */
+function buildPortfolio(){
+  $('#main').innerHTML=`<div class="screen"><div class="chrome"><b>Portfolio · balances &amp; trustlines</b><span>${ME}</span></div><div style="padding:16px" class="scroll" id="pt"></div>
+  <div style="padding:0 16px 16px" class="small muted" id="res"></div></div>`;
+  $('#pt').onclick=async e=>{const b=e.target.closest('[data-trust]');if(!b)return;const a=b.dataset.trust;
+    if(!await sign(`Open trustline to ${a}`,[`ChangeTrust{ asset: ${a}:${ISSUER[a]}, limit: 922337203685.4775807 }`]))return toast('Rejected in wallet','err');
+    trust[a]='pending';toast(`Trustline to ${a} recorded – waiting for the Issuer to authorize it (AUTH_REQUIRED)`,'ok');update()};
+}
+function updPortfolio(){$('#pt').innerHTML=balTable(true);$('#res').innerHTML=`Minimum XLM reserve = (2 + ${subentries()} subentries) × 0.5 XLM = <b>${minBal().toFixed(1)} XLM</b>. Switch to the <b>Issuer</b> role to approve a pending trustline.`}
+
+/* ---------- History ---------- */
+let hTab='offers';
+function buildHistory(){
+  $('#main').innerHTML=`<div class="screen"><div class="chrome"><b>History</b><span>${ME}</span></div><div style="padding:16px;display:flex;flex-direction:column;gap:12px">
+  <div class="seg" style="grid-template-columns:repeat(3,1fr);max-width:520px">${[['offers','Offers'],['trades','Trades'],['swaps','Swaps']].map(([k,l])=>`<button class="btn n ${hTab===k?'on':''}" data-h="${k}">${l}</button>`).join('')}</div><div class="scroll" id="hist"></div></div></div>`;
+  document.querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{hTab=b.dataset.h;buildHistory();update()});
+}
+function updHistory(){
+  let html='';
+  if(hTab==='offers')html=H.offers.length?`<table><tr><th>Time</th><th>Offer</th><th>Market</th><th>Side</th><th class="n">Price</th><th class="n">Amount</th><th>Status</th><th>Tx hash</th></tr>${H.offers.map(o=>`<tr><td>${o.t}</td><td>#${o.id}</td><td>${o.k}</td><td class="${o.side==='buy'?'bidc':'ask'}">${o.side}</td><td class="n">${fp(o.price)}</td><td class="n">${fa(o.amount,mk(o.k).b)}</td><td>${o.status}</td><td class="muted">${short(o.hash)}</td></tr>`).join('')}</table>`:'<p class="empty">No offers yet.</p>';
+  if(hTab==='trades')html=H.trades.length?`<table><tr><th>Time</th><th>Market</th><th>Your side</th><th class="n">Price</th><th class="n">Amount</th><th>Role</th><th>Tx hash</th></tr>${H.trades.map(t=>{const mine=t.taker==='me'?t.side:(t.side==='buy'?'sell':'buy');return `<tr><td>${t.t}</td><td>${t.k}</td><td class="${mine==='buy'?'bidc':'ask'}">${mine}</td><td class="n">${fp(t.price)}</td><td class="n">${fa(t.qty,mk(t.k).b)}</td><td>${t.taker==='me'?'Taker':'Maker'}</td><td class="muted">${short(t.hash)}</td></tr>`}).join('')}</table>`:'<p class="empty">No trades yet.</p>';
+  if(hTab==='swaps')html=H.swaps.length?`<table><tr><th>Time</th><th>Path</th><th class="n">Sent</th><th class="n">Received</th><th>Status</th><th>Tx hash</th></tr>${H.swaps.map(s=>`<tr><td>${s.t}</td><td>${s.path.join(' → ')}</td><td class="n">${fa(s.send,s.from)} ${s.from}</td><td class="n">${fa(s.got,s.to)} ${s.to}</td><td>${s.status}</td><td class="muted">${short(s.hash)}</td></tr>`).join('')}</table>`:'<p class="empty">No swaps yet.</p>';
+  $('#hist').innerHTML=html;
+}
+
+/* ---------- MM dashboard ---------- */
+function buildMM(){
+  $('#main').innerHTML=`<div class="grid2"><div class="screen"><div class="chrome"><b>MM dashboard</b><span id="mmst"></span></div><div style="padding:18px;display:flex;flex-direction:column;gap:14px">
+    <div class="grid2" style="gap:12px">
+      <label class="panel">Pair<select id="mp">${MK.filter(m=>m.k!=='GBP/JPY').map(m=>`<option ${m.k===mm.pair?'selected':''}>${m.k}</option>`).join('')}</select></label>
+      <label class="panel">Spread (%)<input id="ms" type="number" step="0.05" min="0.05" value="${mm.spread}"></label>
+      <label class="panel">Levels per side<input id="ml" type="number" min="1" max="10" value="${mm.levels}"></label>
+      <label class="panel"><span>Size per level (<span id="mb"></span>)</span><input id="mz" type="number" min="1" value="${mm.size}"></label>
+      <label class="panel">Refresh on deviation (%)<input id="md" type="number" step="0.01" min="0.01" value="${mm.dev}"></label>
+      <div class="panel"><span class="muted small">Reference price (price feed)</span><b id="mref" style="font-size:22px;font-family:'Be Vietnam Pro'"></b></div>
+    </div>
+    <div class="pt">Inventory</div><div id="inv" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div class="row"><button class="btn" id="msave">Save strategy</button><button class="btn ghost" id="mrun"></button></div>
+  </div></div>
+  <div style="display:flex;flex-direction:column;gap:16px"><div class="kpis" id="mmk" style="margin:0"></div>
+  <div class="screen"><div class="chrome"><b>Bot activity</b><span>Signed with the bot key</span></div><div style="padding:14px" class="log" id="mlog"></div></div>
+  <div class="screen"><div class="chrome"><b>Bot offers on the book</b><span id="mpair2"></span></div><div style="padding:14px" class="scroll" id="moff"></div></div></div></div>`;
+  $('#mp').onchange=e=>{const was=mm.run;if(was)mmClear();mm.pair=e.target.value;const m=mk(mm.pair);$('#mz').value=m.b==='XLM'?40000:m.b==='USD'?500:500;mm.size=+$('#mz').value;if(was)mmQuote('Pair changed');update()};
+  const readS=()=>{mm.spread=Math.max(.05,+$('#ms').value||.2);mm.levels=Math.min(10,Math.max(1,Math.round(+$('#ml').value||5)));mm.size=Math.max(1,+$('#mz').value||500);mm.dev=Math.max(.01,+$('#md').value||.05)};
+  $('#msave').onclick=()=>{readS();toast('Strategy saved','ok');if(mm.run)mmQuote('Strategy updated');update()};
+  $('#mrun').onclick=()=>{mm.run=!mm.run;if(mm.run){readS();mmQuote('Bot started');toast('Bot started – quoting '+mm.pair,'ok')}else{const n=mmClear();mm.log.unshift({t:now(),msg:`Bot stopped: cancelled ${n} offers`});toast('Bot stopped, offers cancelled')}update()};
+}
+function updMM(){
+  const m=mk(mm.pair);$('#mb').textContent=m.b;$('#mref').textContent=`${fp(fair(m))} ${m.c}`;
+  $('#mmst').textContent=mm.run?'● Running':'○ Stopped';$('#mmst').style.color=mm.run?'#3DDC97':'#BCD0EA';
+  $('#mrun').textContent=mm.run?'Stop bot':'Start bot';$('#mpair2').textContent=mm.pair;
+  const bv=bal.mm[m.b]*ref[m.b],cv=bal.mm[m.c]*ref[m.c],sb=bv/(bv+cv)*100;
+  $('#inv').innerHTML=[[m.b,sb,'#1D5FD6',bal.mm[m.b]],[m.c,100-sb,'#5FB4F5',bal.mm[m.c]]].map(([a,p,c,q])=>`<div class="row" style="gap:12px"><b style="flex:0 0 48px">${a}</b><div class="bar" style="flex:1"><i style="width:${p.toFixed(1)}%;background:${c}"></i></div><span style="flex:0 0 150px;text-align:right" class="small">${p.toFixed(0)}% · ${fa(q,a)}</span></div>`).join('')+`<p class="small muted" style="margin:0">Quotes lean to sell the heavier side: skew = (share − 50%) × spread.</p>`;
+  const pnl=val(bal.mm)-mm0;
+  $('#mmk').innerHTML=[['Fills',mm.fills],['Transactions sent',mm.txs],['P&L (mark-to-market)',(pnl>=0?'+':'−')+usd(Math.abs(pnl))]].map(([l,v])=>`<div class="kpi"><span class="muted small">${l}</span><b>${v}</b></div>`).join('');
+  $('#mlog').innerHTML=mm.log.length?mm.log.map(l=>`<div><span class="muted">${l.t}</span> · ${esc(l.msg)}</div>`).join(''):'<p class="empty" style="margin:0">Start the bot to see it quote, track fills and refresh.</p>';
+  const bk=books[mm.pair],os=[...bk.asks.filter(o=>o.owner==='mm').map(o=>({...o,s:'Sell'})).reverse(),...bk.bids.filter(o=>o.owner==='mm').map(o=>({...o,s:'Buy'}))];
+  $('#moff').innerHTML=os.length?`<table><tr><th>Offer</th><th>Side</th><th class="n">Price</th><th class="n">Amount</th></tr>${os.map(o=>`<tr><td>#${o.id}</td><td class="${o.s==='Buy'?'bidc':'ask'}">${o.s}</td><td class="n">${fp(o.price)}</td><td class="n">${fa(o.amount,m.b)}</td></tr>`).join('')}</table>`:'<p class="empty" style="margin:0">No bot offers on the book.</p>';
+}
+
+/* ---------- Issuer ---------- */
+function buildIssuer(){
+  $('#main').innerHTML=`<div class="grid2"><div class="screen"><div class="chrome"><b>Issued assets</b><span>Issuer + Distribution accounts</span></div><div style="padding:16px" class="scroll" id="iss"></div></div>
+  <div class="screen"><div class="chrome"><b>Issue more supply</b><span>Payment from Issuer</span></div><form id="isf" style="padding:18px;display:flex;flex-direction:column;gap:12px" autocomplete="off">
+  <label>Asset<select id="ia">${ASSETS.filter(a=>a!=='XLM').map(a=>`<option>${a}</option>`).join('')}</select></label>
+  <label>Amount to send to the distribution account<input id="iq" inputmode="decimal" value="100000"></label>
+  <button class="btn">Sign &amp; issue</button><p class="small muted" style="margin:0">All assets use AUTH_REQUIRED and AUTH_REVOCABLE, so holders need approval before they can receive them.</p></form></div></div>`;
+  $('#isf').onsubmit=async e=>{e.preventDefault();const a=$('#ia').value,q=+$('#iq').value;if(!(q>0))return toast('Enter an amount above zero','err');
+    if(!await sign(`Issue ${a}`,[`Payment{ from: ${ISSUER[a]}, to: GDIST…7DST, asset: ${a}, amount: ${q} }`]))return toast('Rejected in wallet','err');
+    supply[a]+=q;toast(`Issued ${fa(q,a)} ${a} to the distribution account`,'ok');update()};
+}
+function updIssuer(){
+  $('#iss').innerHTML=`<table><tr><th>Code</th><th>Issuer</th><th class="n">Supply</th><th>Flags</th><th class="n">Holders</th></tr>${ASSETS.filter(a=>a!=='XLM').map(a=>`<tr><td><b>${a}</b></td><td class="muted">${ISSUER[a]}</td><td class="n">${fa(supply[a],a)}</td><td><span class="pill">AUTH_REQUIRED</span> <span class="pill">AUTH_REVOCABLE</span></td><td class="n">${(trust[a]==='auth'?1:0)+others.filter(o=>o.asset===a&&o.st==='auth').length+1}</td></tr>`).join('')}</table>`;
+}
+function trustRows(){return [...ASSETS.filter(a=>a!=='XLM'&&trust[a]).map(a=>({acct:ME,who:'You (Trader A)',asset:a,limit:'max',st:trust[a],me:true})),...others].sort((x,y)=>(y.st==='pending')-(x.st==='pending'))}
+function buildApprove(){
+  $('#main').innerHTML=`<div class="screen"><div class="chrome"><b>Trustline approval queue</b><span>SetTrustLineFlags</span></div><div style="padding:16px" class="scroll" id="apq"></div></div>`;
+  $('#apq').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)return;const r=trustRows()[+b.dataset.i],act=b.dataset.act;
+    const op=`SetTrustLineFlags{ trustor: ${r.acct}, asset: ${r.asset}, ${act==='approve'?'setFlags: AUTHORIZED':'clearFlags: AUTHORIZED'} }`;
+    if(!await sign(`${act==='approve'?'Authorize':act==='deny'?'Deny':'Revoke'} ${r.asset} trustline`,[op]))return toast('Rejected in wallet','err');
+    const st=act==='approve'?'auth':act==='deny'?(r.me?null:'denied'):'revoked';
+    if(r.me){trust[r.asset]=st;if(st!=='auth'){for(const m of MK){const bk=books[m.k];bk.bids=bk.bids.filter(o=>!(o.owner==='me'&&(m.b===r.asset||m.c===r.asset)));bk.asks=bk.asks.filter(o=>!(o.owner==='me'&&(m.b===r.asset||m.c===r.asset)))}}}
+    else r.st=st;
+    toast(`${r.asset} trustline for ${r.who}: ${act==='approve'?'authorized':act==='deny'?'denied':'revoked'}`,'ok');update()};
+}
+function updApprove(){
+  const rows=trustRows();
+  $('#apq').innerHTML=`<table><tr><th>Account</th><th>Holder</th><th>Asset</th><th class="n">Limit</th><th>Status</th><th>Action</th></tr>${rows.map((r,i)=>`<tr><td class="muted">${r.acct}</td><td>${esc(r.who)}</td><td><b>${r.asset}</b></td><td class="n">${r.limit==='max'?'max':fa(r.limit,r.asset)}</td><td>${r.st==='auth'?'<span class="pill ok">Authorized</span>':r.st==='pending'?'<span class="pill wait">Pending</span>':r.st==='revoked'?'<span class="pill bad">Revoked</span>':'<span class="pill bad">Denied</span>'}</td><td style="white-space:nowrap">${r.st==='pending'?`<button class="btn green" data-act="approve" data-i="${i}" style="padding:6px 12px;min-height:36px">Approve</button> <button class="btn ghost" data-act="deny" data-i="${i}" style="padding:6px 12px;min-height:36px">Deny</button>`:r.st==='auth'?`<button class="btn ghost" data-act="revoke" data-i="${i}" style="padding:6px 12px;min-height:36px">Revoke</button>`:r.st==='revoked'?`<button class="btn green" data-act="approve" data-i="${i}" style="padding:6px 12px;min-height:36px">Re-authorize</button>`:''}</td></tr>`).join('')}</table>
+  <p class="small muted">Tip: as a Trader, open a VND trustline in Portfolio, then approve it here. Revoking cancels that holder’s open offers in the asset.</p>`;
+}
+
+/* ---------- update loop ---------- */
+function update(){
+  try{({overview:updOverview,exchange:updExchange,swap:updSwap,portfolio:updPortfolio,history:updHistory,mm:updMM,issuer:updIssuer,approve:updApprove})[view]?.()}catch(e){console.error(e)}
+}
+
+/* ---------- init ---------- */
+for(const m of MK){books[m.k]={bids:[],asks:[]};lpLadder(m);
+  const h=[];let v=fair(m);for(let i=0;i<80;i++){h.unshift(v);v*=1+gauss()*.0007}hist[m.k]=h}
+mm0=val(bal.mm);
+document.querySelectorAll('#roles button').forEach(b=>b.onclick=()=>setRole(b.dataset.r));
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+go(location.hash.slice(1));
+setInterval(step,1500);
+}
+</script>
+</body>
+</html>
