@@ -1,10 +1,7 @@
-# N6 Exchange – Demo sàn hoán đổi đa tiền tệ & Market Making trên Stellar
-
+Demo sàn hoán đổi đa tiền tệ & Market Making trên Stellar
 Đề tài 7 – Nhóm 6 (Nguyễn Nguyệt Minh, Lê Ngọc Phương Linh, Trần Tiến Anh)
 
-Trang demo tương tác theo thiết kế giao diện trong slide báo cáo. Chạy hoàn toàn trên trình duyệt với **Stellar Testnet mô phỏng** (giá minh họa, không dùng tiền thật); mỗi bước "Sign" mô phỏng ví Freighter.
-
-**Xem demo:** https://lengocphuonglinh.github.io/
+**demo:** https://lengocphuonglinh.github.io/
 
 ## Các màn hình
 
